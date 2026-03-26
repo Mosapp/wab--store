@@ -136,7 +136,7 @@
 
         /* État quand le panier contient des articles */
         .cart-indicator.has-items {
-            width: 160px;
+            width: 210px;
             border-radius: 50px;
             justify-content: space-between;
             /* Icône à gauche, texte à droite */
@@ -169,7 +169,7 @@
         }
 
         .cart-indicator.has-items {
-            width: 160px;
+            width: 210px;
             border-radius: 50px;
             padding: 0 15px;
             /* Padding seulement quand c'est étendu */
@@ -891,10 +891,10 @@
 
     <!-- NAV -->
     <nav>
-        <a onclick="showHome()" class="nav-logo"><i class="fas fa-gem"></i> Wab Store</a>
+        <a href="#accueil" onclick="showHome()" class="nav-logo"><i class="fas fa-gem"></i> Wab Store</a>
         <div class="nav-links">
-            <a onclick="showHome()">Accueil</a>
-            <a onclick="showHome()">Produits</a>
+            <a href="#accueil" onclick="showHome()">Accueil</a>
+            <a href="#produits" onclick="showHome()">Produits</a>
             <a href="#avantages" onclick="showHome()">Avantages</a>
             <a href="#contact" onclick="showHome()">Contact</a>
         </div>
@@ -902,7 +902,7 @@
         <!-- PANIER INTELLIGENT -->
         <div id="cart-btn" class="cart-indicator" onclick="toggleCart()">
             <i class="fas fa-shopping-bag cart-icon"></i>
-            <span id="cart-total" class="cart-text">0 FCFA</span>
+            <span id="cart-total" class="cart-text">0 F</span>
         </div>
 
         <div class="burger"><i class="fas fa-bars"></i></div>
@@ -970,7 +970,8 @@
     <!-- VUE DÉTAIL PRODUIT -->
     <section id="product-detail-view" class="container hidden">
         <div style="max-width: 1200px; margin: 120px auto 0;">
-            <a href="#" onclick="showHome()" class="back-btn"><i class="fas fa-arrow-left"></i> Retour à la boutique</a>
+            <a href="#" onclick="restoreHomeView(event)" class="back-btn"><i class="fas fa-arrow-left"></i> Retour à la
+                boutique</a>
             <div class="product-detail-wrapper">
                 <div class="detail-img-container"><img id="detail-img" src="" alt="Produit"></div>
                 <div class="detail-info-container">
@@ -998,8 +999,8 @@
                     supérieure.</p>
             </div>
             <div class="footer-col">
-                <h3>Liens Rapides</h3><a onclick="showHome()">Accueil</a><a onclick="showHome()">Boutique</a><a
-                    href="#avantages" onclick="showHome()">Services</a>
+                <h3>Liens Rapides</h3><a href="#accueil" onclick="showHome()">Accueil</a><a href="#produits"
+                    onclick="showHome()">Boutique</a><a href="#avantages" onclick="showHome()">Services</a>
             </div>
             <div class="footer-col">
                 <h3>Contact</h3>
@@ -1026,7 +1027,7 @@
             </div>
             <div id="cart-items-container" class="cart-items"></div>
             <div class="cart-footer">
-                <div class="total-row"><span>Total à payer :</span><span id="cart-total-display">0 FCFA</span></div>
+                <div class="total-row"><span>Total à payer :</span><span id="cart-total-display">0 F</span></div>
                 <button class="btn-whatsapp-checkout" onclick="checkoutWhatsApp()"><i class="fab fa-whatsapp"></i>
                     Commander sur WhatsApp</button>
             </div>
@@ -1093,10 +1094,14 @@
         animateParticles();
 
         // 2. LOGIQUE PANIER (La variable 'products' vient maintenant du fichier externe)
-        let cart = [];
+        let cart = JSON.parse(localStorage.getItem('wabstore_cart')) || [];
         let cartTotal = 0;
         const cartBtn = document.getElementById('cart-btn');
         const cartTotalText = document.getElementById('cart-total');
+
+        function saveCart() {
+            localStorage.setItem('wabstore_cart', JSON.stringify(cart));
+        }
 
         function addToCart(productId) {
             const existingItem = cart.find(item => item.id === productId);
@@ -1105,6 +1110,7 @@
             } else {
                 cart.push({ id: productId, qty: 1 });
             }
+            saveCart();
             updateCartUI();
             triggerCartBounce();
             const product = products.find(p => p.id === productId);
@@ -1118,6 +1124,7 @@
                 if (cart[itemIndex].qty <= 0) {
                     cart.splice(itemIndex, 1);
                 }
+                saveCart();
                 updateCartUI();
             }
         }
@@ -1127,6 +1134,7 @@
             const totalDisplay = document.getElementById('cart-total-display');
             container.innerHTML = '';
             let total = 0;
+            let totalItems = 0;
 
             if (cart.length === 0) {
                 container.innerHTML = '<p style="text-align:center; color:#888; margin-top:20px;">Votre panier est vide.</p>';
@@ -1134,6 +1142,7 @@
             } else {
                 cartBtn.classList.add('has-items');
                 cart.forEach(item => {
+                    totalItems += item.qty;
                     const product = products.find(p => p.id === item.id);
                     if (!product) return;
                     const itemTotal = product.price * item.qty;
@@ -1156,9 +1165,9 @@
                     container.appendChild(div);
                 });
             }
-            const formattedTotal = total.toLocaleString() + ' FCFA';
+            const formattedTotal = total.toLocaleString() + ' F';
             totalDisplay.textContent = formattedTotal;
-            cartTotalText.textContent = formattedTotal;
+            cartTotalText.textContent = totalItems > 0 ? `${totalItems} article(s) - ${formattedTotal}` : formattedTotal;
         }
 
         function triggerCartBounce() {
@@ -1199,6 +1208,7 @@
         const homeView = document.getElementById('home-view');
         const detailView = document.getElementById('product-detail-view');
         const productsGrid = document.getElementById('products-grid');
+        let savedScrollPosition = 0;
 
         function renderProducts() {
             productsGrid.innerHTML = '';
@@ -1207,8 +1217,9 @@
                 card.className = 'product-card';
                 card.onclick = () => showProductDetail(product.id);
                 const badgeHTML = product.badge ? `<span class="product-badge">${product.badge}</span>` : '';
+                const fallbackImg = `https://picsum.photos/seed/${product.id}/300/300`;
                 card.innerHTML = `
-                    <div class="product-image">${badgeHTML}<img src="${product.image}" alt="${product.name}"></div>
+                    <div class="product-image">${badgeHTML}<img src="${product.image}" alt="${product.name}" onerror="this.onerror=null; this.src='${fallbackImg}';"></div>
                     <div class="product-info">
                         <div class="product-category">${product.category}</div>
                         <h3 class="product-title">${product.name}</h3>
@@ -1224,7 +1235,12 @@
         function showProductDetail(id) {
             const product = products.find(p => p.id === id);
             if (!product) return;
-            document.getElementById('detail-img').src = product.image;
+            const detailImg = document.getElementById('detail-img');
+            detailImg.src = product.image;
+            detailImg.onerror = function () {
+                this.onerror = null;
+                this.src = `https://picsum.photos/seed/${product.id}/600/600`;
+            };
             document.getElementById('detail-cat').textContent = product.category;
             document.getElementById('detail-title').textContent = product.name;
             document.getElementById('detail-price').textContent = product.price.toLocaleString() + ' FCFA';
@@ -1233,15 +1249,23 @@
             addBtn.onclick = () => addToCart(product.id);
             const msg = `Bonjour, je suis intéressé par : ${product.name} (${product.price} FCFA).`;
             document.getElementById('detail-wa-link').href = `https://wa.me/22558826786?text=${encodeURIComponent(msg)}`;
+
+            savedScrollPosition = window.scrollY;
             homeView.classList.add('hidden');
             detailView.classList.remove('hidden');
-            window.scrollTo(0, 0);
+            detailView.scrollIntoView({ behavior: 'instant' });
         }
 
         function showHome() {
             detailView.classList.add('hidden');
             homeView.classList.remove('hidden');
-            window.scrollTo(0, 0);
+        }
+
+        function restoreHomeView(event) {
+            if (event) event.preventDefault();
+            detailView.classList.add('hidden');
+            homeView.classList.remove('hidden');
+            window.scrollTo({ top: savedScrollPosition, behavior: 'instant' });
         }
 
         // 4. UTILITAIRES
@@ -1280,6 +1304,7 @@
 
         document.addEventListener('DOMContentLoaded', () => {
             renderProducts();
+            updateCartUI();
         });
     </script>
 </body>
