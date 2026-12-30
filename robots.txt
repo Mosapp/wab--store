@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://mosapp.github.io/wab--store/sitemap.xml
